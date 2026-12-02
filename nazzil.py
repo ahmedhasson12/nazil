@@ -28,14 +28,16 @@ import time
 import shutil
 import subprocess
 import urllib.parse
+import site
+import importlib
+import importlib.util
 
-VERSION = "1.1"
+VERSION = "1.2"
 
 # ───────────── إعدادات تكدر تغيّرها ─────────────
 SAVE_SHORTCUT_NAME = "حفظ المقطع"  # لازم يطابق اسم الاختصار الثاني حرفياً
 MAX_HEIGHT = 1080                  # أعلى دقة. خلّيها 720 إذا تريد ملفات أصغر
 MAX_ITEMS = 10                     # أقصى عدد مقاطع من منشور أو قائمة وحدة
-AUTO_UPDATE_DAYS = 7               # يحدّث أدوات التنزيل لحاله كل كم يوم
 PACKAGES = ["yt-dlp", "yt-dlp-ejs", "yt-dlp-apple-webkit-jsi"]
 # من وين ياخذ --update النسخة الجديدة من السكربت (أول رابط يشتغل)
 SCRIPT_URLS = [
@@ -139,26 +141,42 @@ def extract_url(text):
     return None
 
 
-def pkg_version(name):
+def installed_version(pkg):
+    """نسخة الحزمة من مجلد dist-info بدون ما نستوردها.
+    (pip الجديد يمنع أي استيراد بعد ما يثبّت بنفس التشغيل، فنقرا الملفات بس)"""
+    want = re.sub(r"[-_.]+", "_", pkg).lower()
+    for base in list(sys.path):
+        try:
+            names = os.listdir(base or ".")
+        except OSError:
+            continue
+        for n in names:
+            if not n.endswith(".dist-info"):
+                continue
+            name, _, ver = n[:-len(".dist-info")].rpartition("-")
+            if re.sub(r"[-_.]+", "_", name).lower() == want:
+                return ver
+    return None
+
+
+def ffmpeg_works():
     try:
-        from importlib.metadata import version
-        return version(name)
+        r = subprocess.run(["ffmpeg", "-version"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        return r.returncode == 0
     except Exception:
-        return None
+        return False
 
 
 # ───────────── تثبيت وتحديث الأدوات ─────────────
 def refresh_paths():
-    """بعد ما pip يثبّت شي، نخلّي Python يشوفه بدون إعادة تشغيل."""
+    """بعد ما pip يثبّت بمجلد المستخدم، نضيف المجلد لمسارات Python (بدون أي استيراد)."""
     try:
-        import site
         user_site = site.getusersitepackages()
         if user_site and os.path.isdir(user_site) and user_site not in sys.path:
-            site.addsitedir(user_site)
+            sys.path.append(user_site)
     except Exception:
         pass
     try:
-        import importlib
         importlib.invalidate_caches()
     except Exception:
         pass
@@ -261,28 +279,28 @@ def self_update():
 
 def ytdlp_installed():
     try:
-        import importlib.util
         return importlib.util.find_spec("yt_dlp") is not None
     except Exception:
         return False
 
 
 def prepare_tools():
-    """يتأكد إن yt-dlp مثبّت ومحدّث، ويرجّعه. يرجّع None إذا ماكو."""
-    state = load_state()
-    now = time.time()
+    """يرجّع yt_dlp إذا مثبّت، أو None.
+    ما نشغّل pip قبل التنزيل: pip الجديد يمنع الاستيراد بعده بنفس التشغيل.
+    التحديث يصير بعد الأخطاء، أو بأمر --update."""
     if not ytdlp_installed():
-        say("⚙️ أول تشغيل: أثبّت أدوات التنزيل (دقيقة تقريباً)...")
-        update_tools("تثبيت")
-    elif (now - state.get("last_update", 0) > AUTO_UPDATE_DAYS * DAY
-          and now - state.get("last_update_try", 0) > DAY):
-        update_tools("التحديث الأسبوعي")
+        say("⚙️ أدوات التنزيل مو مثبّتة. أثبّتها هسه (دقيقة تقريباً)...")
+        if update_tools("تثبيت"):
+            say("✅ تثبتت. شارك المقطع مرة ثانية.")
+        else:
+            say("❌ ما گدرت أثبّتها. اكتب: python3 ~/Documents/nazzil.py --setup")
+        return None
     try:
         import yt_dlp
         return yt_dlp
-    except Exception:
-        say("❌ أدوات التنزيل مو مثبّتة. اكتب هذا الأمر بـ a-Shell:")
-        say("pip install -U " + " ".join(PACKAGES))
+    except Exception as e:
+        say("❌ أدوات التنزيل ما تشتغل. اكتب: python3 ~/Documents/nazzil.py --setup")
+        say(str(e)[:200])
         return None
 
 
@@ -525,20 +543,20 @@ def download(url):
 
 
 # ───────────── تجهيز وفحص ─────────────
-def check():
+def report_tools():
+    """يطبع حالة الأدوات بدون ما يستورد شي (آمن حتى بعد pip)."""
     for d in (OUT_DIR, OTHER_DIR, WORK_DIR):
         os.makedirs(d, exist_ok=True)
     say("✅ مجلد المقاطع: a-Shell/nazzil")
-    try:
-        import yt_dlp
-    except Exception:
+    v = installed_version("yt-dlp")
+    if not v:
         say("❌ yt-dlp مو مثبّت")
         return False
-    say(f"✅ yt-dlp {yt_dlp.version.__version__}")
+    say(f"✅ yt-dlp {v}")
     for pkg in PACKAGES[1:]:
-        v = pkg_version(pkg)
+        v = installed_version(pkg)
         say(f"✅ {pkg} {v}" if v else f"⚠️ {pkg} مو مثبّت (يوتيوب ممكن ما يشتغل زين)")
-    if detect_merge(yt_dlp):
+    if ffmpeg_works():
         say("✅ ffmpeg شغّال (دمج الصوت والصورة بجودة عالية)")
     else:
         say("⚠️ ffmpeg مو متاح: ينزل بأفضل صيغة جاهزة بدون دمج")
@@ -546,6 +564,17 @@ def check():
     if last:
         say("🕒 آخر تحديث للأدوات: " + time.strftime("%Y-%m-%d", time.localtime(last)))
     return True
+
+
+def check():
+    ok = report_tools()
+    try:
+        import yt_dlp
+        say("✅ yt-dlp يشتغل" + (" ويدمج بـ ffmpeg" if detect_merge(yt_dlp) else ""))
+    except Exception as e:
+        say(f"❌ yt-dlp ما يشتغل: {str(e)[:200]}")
+        ok = False
+    return ok
 
 
 def setup():
@@ -558,7 +587,7 @@ def setup():
     if pip_install(PACKAGES, quiet=False):
         save_state(last_update=time.time())
     line()
-    if not check():
+    if not report_tools():  # بدون استيراد yt_dlp بعد pip
         say("❌ التثبيت ما كمل. اكتب هذا الأمر، وبعدين أعد --setup:")
         say("pip install -U " + " ".join(PACKAGES))
         return 1
