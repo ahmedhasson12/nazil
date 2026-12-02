@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>نزّل — تنزيل أي مقطع على الآيفون</title>
+<meta name="description" content="احفظ مقاطع يوتيوب وتيك توك وإنستغرام وغيرها بالصور من زر المشاركة. مجاني ويشتغل على جهازك.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="نزّل — تنزيل أي مقطع على الآيفون">
+<meta property="og:description" content="احفظ مقاطع يوتيوب وتيك توك وإنستغرام وغيرها بالصور من زر المشاركة. مجاني ويشتغل على جهازك.">
+<meta property="og:url" content="https://ahmedhasson12.github.io/nazil/">
+<meta name="theme-color" content="#F0FDFA" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#06201D" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230D9488'/%3E%3Cpath d='M16 7v13m-6-6 6 6 6-6M9 25h14' fill='none' stroke='%23fff' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=Readex+Pro:wght@600;700&display=swap">
+<style>
+/* Design system (ui-ux-pro-max): Productivity Tool profile #16 · Flat + micro-interactions
+   · palette #16 "Teal focus + action orange" · Readex Pro / IBM Plex Sans Arabic · RTL */
+:root{
+  --color-primary:#0D9488; --color-on-primary:#000000; --color-primary-text:#0F766E;
+  --color-accent:#EA580C; --color-on-accent:#000000;
+  --color-background:#F0FDFA; --color-foreground:#134E4A;
+  --color-card:#FFFFFF; --color-muted:#E8F1F4; --color-muted-foreground:#475569;
+  --color-border:#CDEFE9; --color-ring:#0D9488;
+  --color-code-bg:#0F2F2C; --color-code-fg:#E6FFFA;
+  --font-heading:"Readex Pro","IBM Plex Sans Arabic",system-ui,sans-serif;
+  --font-body:"IBM Plex Sans Arabic",system-ui,sans-serif;
+  --font-mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  --space-xs:4px; --space-sm:8px; --space-md:16px; --space-lg:24px; --space-xl:32px; --space-2xl:48px;
+  --radius-sm:8px; --radius-md:12px; --radius-lg:16px;
+  --dur-fast:150ms; --dur-base:200ms;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --color-primary:#2DD4BF; --color-on-primary:#042F2B; --color-primary-text:#5EEAD4;
+    --color-accent:#FB923C; --color-on-accent:#1C0A00;
+    --color-background:#06201D; --color-foreground:#CCFBF1;
+    --color-card:#0B2B27; --color-muted:#123B36; --color-muted-foreground:#A7C4BF;
+    --color-border:#1F4F49; --color-ring:#5EEAD4;
+    --color-code-bg:#041513; --color-code-fg:#E6FFFA;
+  }
+}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0; min-height:100dvh; background:var(--color-background); color:var(--color-foreground);
+  font:400 17px/1.8 var(--font-body);
+}
+main{
+  max-width:680px; margin:0 auto;
+  padding:var(--space-lg) max(var(--space-md),env(safe-area-inset-right)) var(--space-2xl) max(var(--space-md),env(safe-area-inset-left));
+}
+h1,h2{font-family:var(--font-heading); line-height:1.35; margin:0}
+h1{font-size:32px; font-weight:700}
+h2{font-size:20px; font-weight:600}
+p{margin:0 0 var(--space-sm)}
+a{color:var(--color-primary-text); text-underline-offset:3px}
+code,.mono{font-family:var(--font-mono)}
+svg{flex:none}
+:focus-visible{outline:3px solid var(--color-ring); outline-offset:2px; border-radius:var(--radius-sm)}
+
+/* hero */
+.hero{display:flex; flex-direction:column; gap:var(--space-md); padding-block:var(--space-md) var(--space-xl)}
+.logo{width:56px; height:56px; border-radius:var(--radius-md); background:var(--color-primary); color:var(--color-on-primary);
+  display:grid; place-items:center}
+.lead{font-size:18px; color:var(--color-foreground)}
+.chips{display:flex; flex-wrap:wrap; gap:var(--space-sm); list-style:none; margin:0; padding:0}
+.chips li{background:var(--color-muted); color:var(--color-muted-foreground); font-size:15px; font-weight:500;
+  padding:2px var(--space-md); border-radius:999px}
+
+/* steps */
+.steps{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:var(--space-md)}
+.card{background:var(--color-card); border:1px solid var(--color-border); border-radius:var(--radius-lg); padding:var(--space-lg) var(--space-md)}
+.step-head{display:flex; align-items:center; gap:var(--space-sm); margin-bottom:var(--space-sm)}
+.num{width:32px; height:32px; border-radius:50%; background:var(--color-primary); color:var(--color-on-primary);
+  display:grid; place-items:center; font-weight:600; font-size:16px; line-height:1}
+.hint{color:var(--color-muted-foreground); font-size:15px}
+.actions{margin:var(--space-sm) 0; padding-inline-start:var(--space-lg); list-style-type:arabic-indic}
+.actions li{margin-bottom:var(--space-sm)}
+.actions b{font-weight:600}
+.en{color:var(--color-muted-foreground); font-size:14px; unicode-bidi:isolate}
+.actions .en{display:block; text-align:end; line-height:1.5}
+
+/* commands */
+.cmd{display:flex; flex-direction:column; gap:var(--space-sm); margin:var(--space-sm) 0 var(--space-md)}
+.cmd code{min-width:0; background:var(--color-code-bg); color:var(--color-code-fg);
+  border-radius:var(--radius-sm); padding:10px 12px; font-size:14px; line-height:1.6;
+  white-space:pre-wrap; overflow-wrap:anywhere; direction:ltr; text-align:left; display:block}
+.nw{white-space:nowrap}
+.cmd .name{background:var(--color-muted); color:var(--color-foreground); font-family:var(--font-body);
+  font-weight:600; font-size:17px; direction:rtl; text-align:start}
+.copy{
+  align-self:flex-end; min-width:96px; min-height:44px; padding:0 12px; border-radius:var(--radius-sm);
+  border:1.5px solid var(--color-primary); background:transparent; color:var(--color-primary-text);
+  font:600 15px/1 var(--font-body); display:inline-flex; align-items:center; justify-content:center; gap:6px;
+  cursor:pointer; touch-action:manipulation; transition:background-color var(--dur-fast) ease-out, color var(--dur-fast) ease-out, transform var(--dur-fast) ease-out;
+}
+.copy:active{transform:scale(.96)}
+.copy .i-check{display:none}
+.copy.done{background:var(--color-primary); color:var(--color-on-primary)}
+.copy.done .i-copy{display:none}
+.copy.done .i-check{display:inline}
+
+/* buttons */
+.btn{display:inline-flex; align-items:center; justify-content:center; gap:var(--space-sm); min-height:48px;
+  padding:0 var(--space-lg); border-radius:var(--radius-sm); font:600 17px/1 var(--font-body); text-decoration:none;
+  cursor:pointer; touch-action:manipulation; transition:transform var(--dur-fast) ease-out, opacity var(--dur-fast) ease-out}
+.btn:active{transform:scale(.97); opacity:.9}
+.btn-accent{background:var(--color-accent); color:var(--color-on-accent)}
+
+.tips{margin:var(--space-sm) 0 0; padding-inline-start:var(--space-lg)}
+.tips li{margin-bottom:var(--space-xs)}
+.update{margin-top:var(--space-md)}
+footer{margin-top:var(--space-xl); color:var(--color-muted-foreground); font-size:15px}
+footer p{margin-bottom:var(--space-sm)}
+.sr{position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap}
+</style>
+</head>
+<body>
+<main>
+  <header class="hero">
+    <div class="logo" aria-hidden="true">
+      <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="m7 10 5 5 5-5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg>
+    </div>
+    <h1>نزّل</h1>
+    <p class="lead">احفظ أي مقطع على آيفونك من زر المشاركة: يوتيوب، تيك توك، إنستغرام، فيسبوك، <bdi>X</bdi>، سناب شات، وأكثر من ألف موقع.</p>
+    <ul class="chips" aria-label="مميزات">
+      <li>مجاني</li><li>بدون سيرفر</li><li>التنزيل على جهازك</li>
+    </ul>
+  </header>
+
+  <ol class="steps">
+    <li class="card">
+      <div class="step-head"><span class="num" aria-hidden="true">١</span><h2>نزّل تطبيق a-Shell</h2></div>
+      <p>مجاني من App Store. لازم النسخة الكاملة، مو a-Shell mini. افتحه مرة وحدة بعد ما ينزل.</p>
+      <a class="btn btn-accent" href="https://apps.apple.com/app/id1473805438">a-Shell على App Store</a>
+    </li>
+
+    <li class="card">
+      <div class="step-head"><span class="num" aria-hidden="true">٢</span><h2>ثبّت «نزّل» داخل a-Shell</h2></div>
+      <p>انسخ الأمر الأول، الصقه بـ a-Shell واضغط <bdi>return</bdi>. بعدين سوّي نفس الشي للأمر الثاني.</p>
+      <div class="cmd">
+        <code id="cmd-get">curl -L https://raw.githubusercontent.com/ahmedhasson12/nazil/main/nazzil.py <span class="nw">-o ~/Documents/nazzil.py</span></code>
+        <button class="copy" type="button" data-copy="cmd-get" aria-label="نسخ أمر التنزيل">
+          <svg class="i-copy" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+          <svg class="i-check" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+          <span>نسخ</span>
+        </button>
+      </div>
+      <div class="cmd">
+        <code id="cmd-setup">python3 ~/Documents/nazzil.py <span class="nw">--setup</span></code>
+        <button class="copy" type="button" data-copy="cmd-setup" aria-label="نسخ أمر التجهيز">
+          <svg class="i-copy" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+          <svg class="i-check" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+          <span>نسخ</span>
+        </button>
+      </div>
+      <p class="hint">انتظر لحد ما يطلع «كلشي جاهز!». يثبّت أدوات التنزيل وينشئ مجلد <bdi class="mono">nazzil</bdi>.</p>
+    </li>
+
+    <li class="card">
+      <div class="step-head"><span class="num" aria-hidden="true">٣</span><h2>سوّي اختصار «نزّل»</h2></div>
+      <p>بتطبيق الاختصارات اضغط <b>+</b> وسمّه <b>نزّل</b>، وأضف هذي الإجراءات بالترتيب:</p>
+      <ol class="actions">
+        <li><b>الحصول على عناوين URL من المُدخل</b> <span class="en" dir="ltr">Get URLs from Input</span><span class="hint">مدخله: مُدخل الاختصار</span></li>
+        <li><b>الحصول على عنصر من القائمة</b> <span class="en" dir="ltr">Get Item from List</span><span class="hint">العنصر الأول</span></li>
+        <li><b>ترميز URL</b> <span class="en" dir="ltr">URL Encode</span><span class="hint">على «ترميز»، حتى رموز الرابط ما تخرّب الأمر</span></li>
+        <li><b>Execute Command</b> من a-Shell، واكتب بيه:</li>
+      </ol>
+      <div class="cmd">
+        <code id="cmd-run">python3 ~/Documents/nazzil.py</code>
+        <button class="copy" type="button" data-copy="cmd-run" aria-label="نسخ أمر الاختصار">
+          <svg class="i-copy" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+          <svg class="i-check" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+          <span>نسخ</span>
+        </button>
+      </div>
+      <p class="hint">بعد الأمر حط مسافة، وبعدها اضغط المتغير «النص المرمّز» <span class="en" dir="ltr">URL Encoded Text</span> من الشريط فوق الكيبورد. بدون علامات تنصيص. إذا بيه خيار <bdi>In App</bdi> فعّله.</p>
+      <p>آخر شي، من زر <b>ⓘ</b> فعّل <b>إظهار في ورقة المشاركة</b>، وخلّي «إذا لم يكن هناك مُدخل» على <b>الحصول على الحافظة</b>.</p>
+    </li>
+
+    <li class="card">
+      <div class="step-head"><span class="num" aria-hidden="true">٤</span><h2>سوّي اختصار «حفظ المقطع»</h2></div>
+      <p>a-Shell يشغّله لحاله بعد كل تنزيل، فلازم اسمه يكون بالضبط:</p>
+      <div class="cmd">
+        <code id="name-save" class="name">حفظ المقطع</code>
+        <button class="copy" type="button" data-copy="name-save" aria-label="نسخ اسم الاختصار">
+          <svg class="i-copy" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+          <svg class="i-check" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+          <span>نسخ</span>
+        </button>
+      </div>
+      <ol class="actions">
+        <li><b>الحصول على محتويات المجلد</b> <span class="en" dir="ltr">Get Contents of Folder</span><span class="hint">المجلد: على الآيفون ← a-Shell ← nazzil</span></li>
+        <li><b>حفظ في ألبوم الصور</b> <span class="en" dir="ltr">Save to Photo Album</span><span class="hint">الألبوم: الأحدث</span></li>
+        <li><b>إظهار إشعار</b> <span class="en" dir="ltr">Show Notification</span><span class="hint">مثلاً: انحفظ المقطع بالصور</span></li>
+      </ol>
+    </li>
+
+    <li class="card">
+      <div class="step-head"><span class="num" aria-hidden="true">٥</span><h2>استخدمه</h2></div>
+      <p>بأي تطبيق: <b>مشاركة ← «نزّل»</b>. a-Shell ينفتح وينزّل قدامك، وبعدها المقطع يوصل للصور.</p>
+      <ul class="tips">
+        <li>أول مرة اختار «السماح دائماً» للأذونات.</li>
+        <li>خلّي a-Shell مفتوح لحد ما يخلص التنزيل.</li>
+        <li>تطبيق ما بيه مشاركة؟ انسخ الرابط وشغّل «نزّل» من الشاشة الرئيسية، أو من النقر على ظهر الآيفون <span class="en" dir="ltr">Back Tap</span>.</li>
+      </ul>
+    </li>
+  </ol>
+
+  <section class="card update" aria-labelledby="update-title">
+    <h2 id="update-title">إذا وكف التنزيل بموقع معيّن</h2>
+    <p>المواقع تتغيّر. حدّث السكربت والأدوات بهذا الأمر داخل a-Shell:</p>
+    <div class="cmd">
+      <code id="cmd-update">python3 ~/Documents/nazzil.py <span class="nw">--update</span></code>
+      <button class="copy" type="button" data-copy="cmd-update" aria-label="نسخ أمر التحديث">
+        <svg class="i-copy" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+        <svg class="i-check" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+        <span>نسخ</span>
+      </button>
+    </div>
+  </section>
+
+  <footer>
+    <p>نزّل بس المحتوى اللي يحق لك تحفظه، واحترم حقوق أصحابه. المقاطع المحمية مثل نتفلكس وشاهد ما تنزل.</p>
+    <p>مبني على <a href="https://github.com/holzschu/a-shell">a-Shell</a> و<a href="https://github.com/yt-dlp/yt-dlp">yt-dlp</a>، وكلها مفتوحة المصدر. السكربت: <a href="nazzil.py" class="mono">nazzil.py</a> · المشروع على <a href="https://github.com/ahmedhasson12/nazil">GitHub</a> · النسخة <bdi>1.1</bdi></p>
+  </footer>
+  <p id="live" class="sr" aria-live="polite"></p>
+</main>
+<script>
+(function () {
+  var live = document.getElementById('live');
+  function selectText(el) {
+    var range = document.createRange();
+    range.selectNodeContents(el);
+    var sel = window.getSelection();
+    sel.removeAllRanges();
+    sel.addRange(range);
+  }
+  function legacyCopy(el) {
+    selectText(el);
+    try { return document.execCommand('copy'); } catch (e) { return false; }
+  }
+  document.querySelectorAll('[data-copy]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var el = document.getElementById(btn.getAttribute('data-copy'));
+      var text = el.textContent.trim();
+      var label = btn.querySelector('span');
+      function show(ok) {
+        btn.classList.toggle('done', ok);
+        label.textContent = ok ? 'انتسخ' : 'حدّده';
+        live.textContent = ok ? 'انتسخ' : 'ما انتسخ، النص محدّد وتكدر تنسخه بنفسك';
+        if (!ok) selectText(el);
+        clearTimeout(btn._t);
+        btn._t = setTimeout(function () { btn.classList.remove('done'); label.textContent = 'نسخ'; }, 2000);
+      }
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(function () { show(true); }, function () { show(legacyCopy(el)); });
+      } else {
+        show(legacyCopy(el));
+      }
+    });
+  });
+})();
+</script>
+</body>
+</html>
