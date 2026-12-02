@@ -11,13 +11,18 @@
   python3 nazzil.py "الرابط"      ينزّل المقطع (اختصار «نزّل» يشغّل هذا الأمر)
   python3 nazzil.py --check      يفحص هل كلشي جاهز
   python3 nazzil.py --update     يحدّث السكربت من GitHub وأدوات التنزيل
+  python3 nazzil.py --save       يعيد فتح «حفظ المقطع» للمقطع الموجود بمجلد nazzil
 
 التثبيت من GitHub (أمر واحد داخل a-Shell):
   curl -L https://raw.githubusercontent.com/ahmedhasson12/nazil/main/nazzil.py -o ~/Documents/nazzil.py
 
 المشروع: https://github.com/ahmedhasson12/nazil
 
-المقاطع الجاهزة تنحط بمجلد a-Shell/nazzil، واختصار «حفظ المقطع» ينقلها للصور.
+المقاطع الجاهزة تنحط بمجلد a-Shell/nazzil، والسكربت يفتح اختصار «حفظ المقطع»
+ويعطيه اسم الملف. الاختصار: «إحضار ملف من مجلد» (nazzil، المسار = مدخل الاختصار)
+← «تعيين الاسم» ← «حفظ في ألبوم الصور».
+ملاحظة iOS 27.2: «إحضار محتويات المجلد» على مجلد a-Shell يوگف الاختصار بخطأ عام
+(«حدثت مشكلة في تشغيل الاختصار»)، أما جلب الملف باسمه من المجلد يشتغل.
 """
 
 import os
@@ -32,7 +37,7 @@ import site
 import importlib
 import importlib.util
 
-VERSION = "1.3"
+VERSION = "1.4"
 
 # ───────────── إعدادات تكدر تغيّرها ─────────────
 SAVE_SHORTCUT_NAME = "حفظ المقطع"  # لازم يطابق اسم الاختصار الثاني حرفياً
@@ -454,28 +459,57 @@ def short_error(err):
     return pick.replace("ERROR: ", "")[:300]
 
 
-def open_save_shortcut():
-    """يفتح اختصار «حفظ المقطع» حتى ينقل الملفات للصور."""
-    url = "shortcuts://run-shortcut?name=" + urllib.parse.quote(SAVE_SHORTCUT_NAME)
-    time.sleep(1.0)  # نطي الملفات ثانية تستقر قبل ما الاختصار يقراها
-    opened = False
+def save_url(name=None):
+    """رابط تشغيل «حفظ المقطع»، ومعاه اسم الملف كمدخل للاختصار."""
+    url = "shortcuts://run-shortcut?name=" + urllib.parse.quote(SAVE_SHORTCUT_NAME, safe="")
+    if name:
+        url += "&input=text&text=" + urllib.parse.quote(name, safe="")
+    return url
+
+
+def run_open(url):
+    """يفتح رابط من داخل a-Shell. بنص واحد مثل SW-DLT (يشتغل ويا & بـ a-Shell)،
+    والطرق الثانية بس إذا الأولى فشلت بخطأ، حتى ما ينفتح الاختصار مرتين."""
+    for cmd in ("open " + url, ["open", url]):
+        try:
+            subprocess.run(cmd)
+            return True
+        except Exception:
+            continue
     try:
-        subprocess.run(["open", url])
-        opened = True
+        import webbrowser
+        return bool(webbrowser.open(url))
     except Exception:
-        try:
-            opened = os.system('open "' + url + '"') == 0
-        except Exception:
-            opened = False
+        return False
+
+
+def open_save_shortcut(paths):
+    """يفتح «حفظ المقطع» ويعطيه اسم أول ملف، والاختصار يجيبه بـ«إحضار ملف من مجلد»."""
+    name = os.path.basename(paths[0]) if paths else None
+    time.sleep(1.0)  # نطي الملفات ثانية تستقر قبل ما الاختصار يقراها
+    opened = run_open(save_url(name))
     if not opened:
-        try:
-            import webbrowser
-            opened = bool(webbrowser.open(url))
-        except Exception:
-            opened = False
-    if not opened:
-        say(f"⚠️ ما گدرت أفتح «{SAVE_SHORTCUT_NAME}». شغّله بنفسك من تطبيق الاختصارات.")
+        say(f"⚠️ ما گدرت أفتح «{SAVE_SHORTCUT_NAME}». اكتب: python3 ~/Documents/nazzil.py --save")
     return opened
+
+
+def photo_files():
+    """ملفات مجلد nazzil اللي تنحفظ بالصور، بالترتيب."""
+    if not os.path.isdir(OUT_DIR):
+        return []
+    names = [n for n in os.listdir(OUT_DIR)
+             if not n.startswith(".") and os.path.isfile(os.path.join(OUT_DIR, n))
+             and os.path.splitext(n)[1].lower().lstrip(".") in PHOTOS_EXT]
+    return [os.path.join(OUT_DIR, n) for n in sorted(names)]
+
+
+def save_again():
+    files = photo_files()
+    if not files:
+        say("ℹ️ ماكو مقطع بمجلد nazzil. نزّل مقطع أول.")
+        return 1
+    say(f"📲 أفتح «{SAVE_SHORTCUT_NAME}» للملف {os.path.basename(files[0])} ...")
+    return 0 if open_save_shortcut(files) else 1
 
 
 def download(url):
@@ -522,8 +556,10 @@ def download(url):
         if err:
             say("⚠️ بعض العناصر ما نزلت (يمكن خاصة أو محذوفة).")
         save_state(last_ok=time.time(), last_url=url)
+        if len(ready) > 1:
+            say("ℹ️ الاختصار يحفظ أول ملف. الباقي تلكاه بتطبيق الملفات ← a-Shell ← nazzil")
         say(f"📲 أفتح «{SAVE_SHORTCUT_NAME}» حتى ينحفظ بالصور...")
-        open_save_shortcut()
+        open_save_shortcut(ready)
         return 0
 
     if other:
@@ -611,6 +647,7 @@ def print_usage():
     say("  python3 nazzil.py --setup    تجهيز أول مرة")
     say("  python3 nazzil.py --check    فحص الأدوات")
     say("  python3 nazzil.py --update   تحديث السكربت والأدوات")
+    say("  python3 nazzil.py --save     حفظ آخر مقطع بالصور مرة ثانية")
 
 
 def main(argv):
@@ -622,6 +659,8 @@ def main(argv):
             return setup()
         if "--check" in flags:
             return 0 if check() else 1
+        if "--save" in flags:
+            return save_again()
         if "--update" in flags:
             script_ok = self_update()
             tools_ok = update_tools("يدوي")
