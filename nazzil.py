@@ -32,7 +32,7 @@ import site
 import importlib
 import importlib.util
 
-VERSION = "1.2"
+VERSION = "1.3"
 
 # ───────────── إعدادات تكدر تغيّرها ─────────────
 SAVE_SHORTCUT_NAME = "حفظ المقطع"  # لازم يطابق اسم الاختصار الثاني حرفياً
@@ -126,12 +126,19 @@ def unique_path(path):
     return f"{base}_{n}{ext}"
 
 
+def decode_from_shortcut(text):
+    """اختصار «نزّل» يرمّز الرابط (ترميز الرابط) حتى ما تخربه & و? بأمر a-Shell.
+    ترميز الاختصارات يخلّي : و/ مثل ما هي ويرمّز ? و= و&، فنفك الترميز مرة وحدة
+    إذا علامة ? نفسها مرمّزة (%3F) وماكو ? عادية."""
+    low = text.lower()
+    fully_encoded = "://" not in text and "%3a%2f%2f" in low
+    query_encoded = "?" not in text and "%3f" in low
+    return urllib.parse.unquote(text) if (fully_encoded or query_encoded) else text
+
+
 def extract_url(text):
     """يطلّع أول رابط من أي نص (تيك توك مثلاً يرسل جملة ووياها الرابط)."""
-    text = (text or "").strip()
-    if "://" not in text and "%3a%2f%2f" in text.lower():
-        # اختصار «نزّل» يرسل الرابط مرمّز (URL Encode) حتى ما تخربه الرموز مثل & و?
-        text = urllib.parse.unquote(text)
+    text = decode_from_shortcut((text or "").strip())
     m = URL_RE.search(text)
     if m:
         return m.group(0).rstrip(URL_TRAIL)
@@ -250,7 +257,8 @@ def self_update():
     last = None
     for url in SCRIPT_URLS:
         try:
-            data = fetch(url)
+            # رقم بآخر الرابط حتى GitHub ما يرجّع نسخة قديمة محفوظة عنده
+            data = fetch(url + ("&" if "?" in url else "?") + "t=" + str(int(time.time())))
             text = data.decode("utf-8")
             compile(text, "nazzil.py", "exec")  # نتأكد إن الملف سليم قبل ما نبدّل
             m = re.search(r'^VERSION = "([^"]+)"', text, re.M)
@@ -622,6 +630,7 @@ def main(argv):
             if argv:
                 say("❌ ما وصلني رابط من الاختصار. انسخ رابط المقطع وجرّب مرة ثانية.")
                 return 1
+            say("ℹ️ ما وصلني رابط. انسخ رابط المقطع (نسخ الرابط) وشغّل «نزّل» مرة ثانية.")
             print_usage()
             return 0
         url = extract_url(text)
