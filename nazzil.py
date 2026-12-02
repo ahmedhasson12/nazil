@@ -37,7 +37,7 @@ import site
 import importlib
 import importlib.util
 
-VERSION = "1.4"
+VERSION = "1.5"
 
 # ───────────── إعدادات تكدر تغيّرها ─────────────
 SAVE_SHORTCUT_NAME = "حفظ المقطع"  # لازم يطابق اسم الاختصار الثاني حرفياً
@@ -375,8 +375,12 @@ def attempt(yt_dlp, url, merge, relaxed=False, cookies=False):
         return str(e) or type(e).__name__
 
 
+_RUN = {"cleared": False}  # هل فرّغنا nazzil بهاي التشغيلة
+
+
 def collect_outputs():
-    """ينقل الملفات الكاملة من المؤقت: اللي تقبلها الصور لـ nazzil والباقي لـ nazzil_other."""
+    """ينقل الملفات الكاملة من المؤقت: اللي تقبلها الصور لـ nazzil والباقي لـ nazzil_other.
+    المقطع القديم بـ nazzil ينمسح بس لمن يوصل مقطع جديد (التنزيل الفاشل ما يمسح شي)."""
     ready, other = [], []
     if not os.path.isdir(WORK_DIR):
         return ready, other
@@ -388,6 +392,9 @@ def collect_outputs():
             continue
         ext = os.path.splitext(name)[1].lower().lstrip(".")
         to_photos = ext in PHOTOS_EXT
+        if to_photos and not _RUN["cleared"]:
+            empty_dir(OUT_DIR)
+            _RUN["cleared"] = True
         dest_dir = OUT_DIR if to_photos else OTHER_DIR
         os.makedirs(dest_dir, exist_ok=True)
         dest = unique_path(os.path.join(dest_dir, name))
@@ -429,15 +436,45 @@ HINTS = {
     "bot": ["جرّب بعد شوية، أو بدّل بين الواي فاي وبيانات الموبايل."],
     "ffmpeg": ["افحص الأدوات: python3 nazzil.py --check"],
     "toomany": ["استنى كم دقيقة وجرّب مرة ثانية."],
-    "login": [
-        "🔑 جرّب (مرة وحدة): اكتب بـ a-Shell هذا الأمر وسجّل دخول (الأفضل حساب ثانوي):",
-        "internalbrowser https://www.instagram.com",
-        "(بدّل الموقع حسب المنصة)، سكّر المتصفح وشارك المقطع مرة ثانية.",
-    ],
     "blocked": ["جرّب بعد شوية، أو حدّث الأدوات: python3 nazzil.py --update"],
     "network": ["تأكد من الإنترنت وشارك المقطع مرة ثانية."],
     "other": ["جرّب مرة ثانية. إذا تكرر: python3 nazzil.py --update"],
 }
+
+
+# وين يسجّل دخول المستخدم حسب موقع الرابط (أمر internalbrowser بـ a-Shell)
+LOGIN_SITES = [
+    (("facebook.com", "fb.watch", "fb.com"), "https://m.facebook.com"),
+    (("instagram.com", "instagr.am"), "https://www.instagram.com"),
+    (("tiktok.com",), "https://www.tiktok.com"),
+    (("x.com", "twitter.com"), "https://x.com"),
+    (("youtube.com", "youtu.be"), "https://m.youtube.com"),
+    (("snapchat.com",), "https://www.snapchat.com"),
+    (("threads.net", "threads.com"), "https://www.threads.com"),
+]
+
+
+def login_site(url):
+    host = (urllib.parse.urlsplit(url or "").hostname or "").lower()
+    for domains, site in LOGIN_SITES:
+        if any(host == d or host.endswith("." + d) for d in domains):
+            return site
+    return "https://" + host if host else "https://www.instagram.com"
+
+
+def login_hints(url, tried_cookies):
+    cmd = "internalbrowser " + login_site(url)
+    if tried_cookies:
+        return [
+            "🔑 جرّبت بتسجيل الدخول المحفوظ وهم ما نزل. يمكن المنشور خاص، أو بيه صور بس،",
+            "أو تسجيل الدخول انتهى. سجّل مرة ثانية بهذا الأمر:",
+            cmd,
+        ]
+    return [
+        "🔑 الحل (مرة وحدة): اكتب بـ a-Shell هذا الأمر وسجّل دخول بحسابك:",
+        cmd,
+        "بعد ما تسجّل، سكّر a-Shell من مبدّل التطبيقات، وشارك المقطع مرة ثانية.",
+    ]
 
 
 def classify(err):
@@ -518,7 +555,7 @@ def download(url):
         return 1
     for d in (OUT_DIR, OTHER_DIR, WORK_DIR):
         os.makedirs(d, exist_ok=True)
-    empty_dir(OUT_DIR)
+    _RUN["cleared"] = False
     merge = detect_merge(yt_dlp)
 
     say("🔗 " + url)
@@ -529,6 +566,7 @@ def download(url):
 
     err = first_err = attempt(yt_dlp, url, merge)
     ready, other = collect_outputs()
+    tried_cookies = False
 
     if err and not (ready or other):  # محاولة ثانية حسب نوع الخطأ
         kind = classify(err)[0]
@@ -542,6 +580,7 @@ def download(url):
         elif kind == "login" and os.path.isfile(SAFARI_COOKIES):
             say("🔁 أجرّب بتسجيل الدخول المحفوظ...")
             retry = dict(merge=merge, cookies=True)
+            tried_cookies = True
         if retry:
             err = attempt(yt_dlp, url, **retry)
             ready, other = collect_outputs()
@@ -571,7 +610,8 @@ def download(url):
 
     kind, msg = classify(first_err)  # السبب الأصلي، مو خطأ المحاولة الثانية
     say(msg)
-    for hint in HINTS.get(kind, []):
+    hints = login_hints(url, tried_cookies) if kind == "login" else HINTS.get(kind, [])
+    for hint in hints:
         say(hint)
     state = load_state()
     now = time.time()
