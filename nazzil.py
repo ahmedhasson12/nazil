@@ -11,15 +11,16 @@
   python3 nazzil.py "الرابط"      ينزّل المقطع (اختصار «نزّل» يشغّل هذا الأمر)
   python3 nazzil.py --check      يفحص هل كلشي جاهز
   python3 nazzil.py --update     يحدّث السكربت من GitHub وأدوات التنزيل
-  python3 nazzil.py --save       يعيد فتح «حفظ المقطع» للمقطع الموجود بمجلد nazzil
+  python3 nazzil.py --save       يفتح آخر مقطع نزل حتى تحفظه بالصور
 
 التثبيت من GitHub (أمر واحد داخل a-Shell):
   curl -L https://raw.githubusercontent.com/ahmedhasson12/nazil/main/nazzil.py -o ~/Documents/nazzil.py
 
 المشروع: https://github.com/ahmedhasson12/nazil
 
-المقاطع الجاهزة تنحط بمجلد a-Shell/nazzil، والسكربت يفتح اختصار «حفظ المقطع»
-ويعطيه اسم الملف. الاختصار: «إحضار ملف من مجلد» (nazzil، المسار = مدخل الاختصار)
+المقاطع الجاهزة تنحط بمجلد a-Shell/nazzil، والسكربت يفتحها بمعاينة a-Shell
+(أمر view) وتحفظها من زر المشاركة ← «حفظ الفيديو». وضع "shortcut" البديل يفتح
+اختصار «حفظ المقطع» ويعطيه اسم الملف. الاختصار: «إحضار ملف من مجلد» (nazzil، المسار = مدخل الاختصار)
 ← «تعيين الاسم» ← «حفظ في ألبوم الصور».
 ملاحظة iOS 27.2: «إحضار محتويات المجلد» على مجلد a-Shell يوگف الاختصار بخطأ عام
 («حدثت مشكلة في تشغيل الاختصار»)، أما جلب الملف باسمه من المجلد يشتغل.
@@ -37,9 +38,14 @@ import site
 import importlib
 import importlib.util
 
-VERSION = "1.5"
+VERSION = "1.6"
 
 # ───────────── إعدادات تكدر تغيّرها ─────────────
+# كيف ينحفظ المقطع بالصور:
+#   "view": يفتح المقطع بمعاينة a-Shell، وتضغط زر المشاركة ← «حفظ الفيديو».
+#           (الافتراضي من 1.6 لأن iOS 27.2 يوگف اختصار «حفظ المقطع» بخطأ عام)
+#   "shortcut": يفتح اختصار «حفظ المقطع» ويحفظ تلقائياً (رجّعه إذا Apple صلّحت الخلل)
+SAVE_MODE = "view"
 SAVE_SHORTCUT_NAME = "حفظ المقطع"  # لازم يطابق اسم الاختصار الثاني حرفياً
 MAX_HEIGHT = 1080                  # أعلى دقة. خلّيها 720 إذا تريد ملفات أصغر
 MAX_ITEMS = 10                     # أقصى عدد مقاطع من منشور أو قائمة وحدة
@@ -530,6 +536,35 @@ def open_save_shortcut(paths):
     return opened
 
 
+def show_for_saving(paths):
+    """يفتح أول ملف بمعاينة a-Shell (أمر view). منها زر المشاركة ← «حفظ الفيديو».
+    ما يمر على تطبيق الاختصارات، فخلل iOS 27.2 ما يأثر عليه."""
+    path = paths[0]
+    time.sleep(0.5)
+    shown = False
+    for cmd in ('view "' + path + '"', ["view", path]):
+        try:
+            subprocess.run(cmd)
+            shown = True
+            break
+        except Exception:
+            continue
+    if shown:
+        say("👆 بالمعاينة اضغط زر المشاركة، واختار «حفظ الفيديو» (أو «حفظ الصورة»).")
+    else:
+        say("⚠️ ما گدرت أفتح المقطع. تلكاه بتطبيق الملفات ← على الـ iPhone ← a-Shell ← nazzil")
+    return shown
+
+
+def deliver(paths):
+    """يوصّل المقطع للمستخدم حتى يحفظه، حسب SAVE_MODE."""
+    if SAVE_MODE == "shortcut":
+        say(f"📲 أفتح «{SAVE_SHORTCUT_NAME}» حتى ينحفظ بالصور...")
+        return open_save_shortcut(paths)
+    say("📲 أفتح المقطع...")
+    return show_for_saving(paths)
+
+
 def photo_files():
     """ملفات مجلد nazzil اللي تنحفظ بالصور، بالترتيب."""
     if not os.path.isdir(OUT_DIR):
@@ -545,8 +580,8 @@ def save_again():
     if not files:
         say("ℹ️ ماكو مقطع بمجلد nazzil. نزّل مقطع أول.")
         return 1
-    say(f"📲 أفتح «{SAVE_SHORTCUT_NAME}» للملف {os.path.basename(files[0])} ...")
-    return 0 if open_save_shortcut(files) else 1
+    say("📄 " + os.path.basename(files[0]))
+    return 0 if deliver(files) else 1
 
 
 def download(url):
@@ -596,9 +631,8 @@ def download(url):
             say("⚠️ بعض العناصر ما نزلت (يمكن خاصة أو محذوفة).")
         save_state(last_ok=time.time(), last_url=url)
         if len(ready) > 1:
-            say("ℹ️ الاختصار يحفظ أول ملف. الباقي تلكاه بتطبيق الملفات ← a-Shell ← nazzil")
-        say(f"📲 أفتح «{SAVE_SHORTCUT_NAME}» حتى ينحفظ بالصور...")
-        open_save_shortcut(ready)
+            say("ℹ️ أفتحلك أول ملف. الباقي تلكاه بتطبيق الملفات ← a-Shell ← nazzil")
+        deliver(ready)
         return 0
 
     if other:
@@ -677,7 +711,7 @@ def setup():
         return 1
     line()
     say("🎉 كلشي جاهز!")
-    say(f"الخطوة الجاية: سوّي الاختصارين «نزّل» و«{SAVE_SHORTCUT_NAME}» من الدليل.")
+    say("الخطوة الجاية: سوّي اختصار «نزّل» من الدليل.")
     return 0
 
 
