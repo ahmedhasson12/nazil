@@ -11,7 +11,8 @@
   python3 nazzil.py "الرابط"      ينزّل المقطع (اختصار «نزّل» يشغّل هذا الأمر)
   python3 nazzil.py --check      يفحص هل كلشي جاهز
   python3 nazzil.py --update     يحدّث السكربت من GitHub وأدوات التنزيل
-  python3 nazzil.py --save       يفتح آخر مقطع نزل حتى تحفظه بالصور
+  python3 nazzil.py --save       يحفظ آخر مقطع نزل بالصور مرة ثانية
+  python3 nazzil.py --save --view   يفتح آخر مقطع بمعاينة a-Shell وتحفظه من زر المشاركة
 
 التثبيت من GitHub (أمر واحد داخل a-Shell):
   curl -L https://raw.githubusercontent.com/ahmedhasson12/nazil/main/nazzil.py -o ~/Documents/nazzil.py
@@ -38,14 +39,16 @@ import site
 import importlib
 import importlib.util
 
-VERSION = "1.6"
+VERSION = "1.7"
 
 # ───────────── إعدادات تكدر تغيّرها ─────────────
 # كيف ينحفظ المقطع بالصور:
+#   "shortcut": يفتح اختصار «حفظ المقطع» ويحفظ تلقائياً (الافتراضي).
 #   "view": يفتح المقطع بمعاينة a-Shell، وتضغط زر المشاركة ← «حفظ الفيديو».
-#           (الافتراضي من 1.6 لأن iOS 27.2 يوگف اختصار «حفظ المقطع» بخطأ عام)
-#   "shortcut": يفتح اختصار «حفظ المقطع» ويحفظ تلقائياً (رجّعه إذا Apple صلّحت الخلل)
-SAVE_MODE = "view"
+#           لمرة وحدة: python3 nazzil.py --save --view
+# ملاحظة 1.7: فشل الحفظ بمقاطع فيسبوك كان من الترميز (AV1/VP9 ما تقبله الصور)،
+# مو من الاختصار. هسة السكربت يختار H.264 أولاً.
+SAVE_MODE = "shortcut"
 SAVE_SHORTCUT_NAME = "حفظ المقطع"  # لازم يطابق اسم الاختصار الثاني حرفياً
 MAX_HEIGHT = 1080                  # أعلى دقة. خلّيها 720 إذا تريد ملفات أصغر
 MAX_ITEMS = 10                     # أقصى عدد مقاطع من منشور أو قائمة وحدة
@@ -337,11 +340,35 @@ def detect_merge(yt_dlp):
 
 
 # ───────────── التنزيل ─────────────
+# صيغ يشغّلها الآيفون وتقبلها الصور: H.264 أولاً، بعدها HEVC، بعدها mp4 ترميزه مو معروف
+# (روابط فيسبوك sd/hd عادةً H.264 بس yt-dlp ما يعرف ترميزها)، وAV1/VP9 آخر شي.
+H264 = "'^(avc|h264)'"
+HEVC = "'^(hvc|hev|h265|bytevc1)'"
+NOT_APPLE = "'^(av01|av1|vp0?9|vp8|bytevc2)'"
+APPLE_MERGE = "/".join([
+    f"bv*[vcodec~={H264}]+ba[acodec^=mp4a]",
+    f"bv*[vcodec~={H264}]+ba",
+    f"b[vcodec~={H264}]",
+    f"bv*[vcodec~={HEVC}]+ba[acodec^=mp4a]",
+    f"bv*[vcodec~={HEVC}]+ba",
+    f"b[vcodec~={HEVC}]",
+    f"b[vcodec!~=?{NOT_APPLE}]",
+    "bv*+ba",
+    "b",
+])
+APPLE_SINGLE = "/".join([
+    f"b[vcodec~={H264}]",
+    f"b[vcodec~={HEVC}]",
+    f"b[vcodec!~=?{NOT_APPLE}]",
+    "b",
+])
+
+
 def build_opts(merge, relaxed=False, cookies=False):
     if merge:
-        fmt = "bv*+ba/b/bv*" if relaxed else "bv*+ba/b"
+        fmt = "bv*+ba/b/bv*" if relaxed else APPLE_MERGE
     else:
-        fmt = "b/bv*" if relaxed else "b"
+        fmt = "b/bv*" if relaxed else APPLE_SINGLE
     # H.264 + AAC داخل MP4 أولاً (هذا اللي تقبله الصور)، لحد MAX_HEIGHT
     sort = [f"res:{MAX_HEIGHT}"] if relaxed else ["+codec:avc:m4a", f"res:{MAX_HEIGHT}", "ext:mp4:m4a"]
     opts = {
@@ -560,6 +587,7 @@ def deliver(paths):
     """يوصّل المقطع للمستخدم حتى يحفظه، حسب SAVE_MODE."""
     if SAVE_MODE == "shortcut":
         say(f"📲 أفتح «{SAVE_SHORTCUT_NAME}» حتى ينحفظ بالصور...")
+        say("ℹ️ إذا طلع خطأ بالاختصارات، اكتب: python3 ~/Documents/nazzil.py --save --view")
         return open_save_shortcut(paths)
     say("📲 أفتح المقطع...")
     return show_for_saving(paths)
@@ -722,9 +750,11 @@ def print_usage():
     say("  python3 nazzil.py --check    فحص الأدوات")
     say("  python3 nazzil.py --update   تحديث السكربت والأدوات")
     say("  python3 nazzil.py --save     حفظ آخر مقطع بالصور مرة ثانية")
+    say("  python3 nazzil.py --save --view   يفتح آخر مقطع وتحفظه من زر المشاركة")
 
 
 def main(argv):
+    global SAVE_MODE
     flags = {a.strip().lower() for a in argv if a.strip().startswith("--")}
     text = " ".join(a for a in argv if not a.strip().startswith("--")).strip()
     say(f"📥 نزّل {VERSION}")
@@ -733,6 +763,8 @@ def main(argv):
             return setup()
         if "--check" in flags:
             return 0 if check() else 1
+        if "--view" in flags:
+            SAVE_MODE = "view"
         if "--save" in flags:
             return save_again()
         if "--update" in flags:
