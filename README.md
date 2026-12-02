@@ -3,6 +3,8 @@
 احفظ أي مقطع على آيفونك من زر المشاركة: يوتيوب، تيك توك، إنستغرام، فيسبوك، X، سناب شات، وأكثر من ألف موقع.
 مجاني، بدون سيرفر، والتنزيل يصير على جهازك داخل تطبيق [a-Shell](https://apps.apple.com/app/id1473805438) باستخدام [yt-dlp](https://github.com/yt-dlp/yt-dlp).
 
+صفحة التثبيت (بأزرار نسخ): https://ahmedhasson12.github.io/nazil/
+
 ## التثبيت
 
 1. نزّل [a-Shell](https://apps.apple.com/app/id1473805438) من App Store (النسخة الكاملة، مو a-Shell mini) وافتحه مرة وحدة.
